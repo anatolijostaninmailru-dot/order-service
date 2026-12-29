@@ -5,6 +5,11 @@ OUTPUT := ./bin/app
 GO_LINT_VERSION := 2.7.2
 GO_FILE := ./main.go
 
+-include .env
+
+MIGRATION_DIR := ./migration/postgres
+MIGRATION_DSN := postgres://$(APP_REPOSITORY_POSTGRES_USERNAME):$(APP_REPOSITORY_POSTGRES_PASSWORD)@$(APP_REPOSITORY_POSTGRES_ADDRESS)/$(APP_REPOSITORY_POSTGRES_NAME)?sslmode=disable
+
 # =============================================================================
 # Справка
 # =============================================================================
@@ -26,6 +31,18 @@ build: ## Сборка приложения
 .PHONY: test
 test: ## Запуск тестов
 	go test -count=1 -v ./...
+
+# Миграции
+.PHONY: migrate-up migrate-down migrate-create
+
+migrate-up: ## Применить миграции
+	@migrate -database "$(MIGRATION_DSN)" -path "$(MIGRATION_DIR)" up
+
+migrate-down: ## Откатить все миграции
+	@migrate -database "$(MIGRATION_DSN)" -path "$(MIGRATION_DIR)" down -all
+
+migrate-create: ## Создать миграцию (NAME=имя)
+	@migrate create -ext sql -dir "$(MIGRATION_DIR)" -seq -digits 3 "$(NAME)"
 
 # =============================================================================
 # Качество кода
